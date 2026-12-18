@@ -1,9 +1,11 @@
 {
   "name": "even-plan-sarver",
   "version": "1.0.0",
-  "description": "",
+  "description": "Backend REST API server for the Event Plan application built with Express and MongoDB.",
   "main": "index.js",
   "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
