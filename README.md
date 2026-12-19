@@ -91,7 +91,7 @@ All data is stored in the `event-plan` MongoDB database across the following col
 | Collection | Used By |
 | :--- | :--- |
 | `achievements` | `GET /achievements` |
-| `events` | `GET /events` |
+| `events` | `GET /events`, `GET /events/:id` |
 | `services` | `GET /services`, `GET /services/:serviceId` |
 | `reasons` | `GET /reasons` |
 | `testimonials` | `GET /testimonials`, `POST /testimonials` |
@@ -115,9 +115,10 @@ All data is stored in the `event-plan` MongoDB database across the following col
 
 - **`GET /achievements`** — Returns all documents from the `achievements` collection.
 - **`GET /events`** — Returns all documents from the `events` collection.
+- **`GET /events/:id`** — Returns a single event by MongoDB `ObjectId` or `eventId`.
+  - `404` if no matching event is found
 - **`GET /services`** — Returns all documents from the `services` collection.
-- **`GET /services/:serviceId`** — Returns a single service by MongoDB `ObjectId`.
-  - `400` if `serviceId` is invalid
+- **`GET /services/:serviceId`** — Returns a single service by MongoDB `ObjectId` or `serviceId`.
   - `404` if no matching service is found
 - **`GET /reasons`** — Returns all documents from the `reasons` ("Why Choose Us") collection.
 - **`GET /howwework`** — Returns all documents from the `howwework` collection.

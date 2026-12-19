@@ -2,6 +2,7 @@ const express = require("express");
 const {
   listCollection,
   getServiceById,
+  getEventById,
 } = require("../controllers/content.controller");
 
 const router = express.Router();
@@ -19,6 +20,7 @@ STATIC_COLLECTION_ROUTES.forEach(({ path, collection, label }) => {
   router.get(path, listCollection(collection, label));
 });
 
+router.get("/events/:id", getEventById);
 router.get("/services/:serviceId", getServiceById);
 
 module.exports = router;
