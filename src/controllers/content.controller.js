@@ -1,6 +1,9 @@
 const { ObjectId } = require("mongodb");
 const { getCollection } = require("../config/db");
-const { isValidObjectId } = require("../utils/validation");
+const {
+  isValidObjectId,
+  parseEventPayload,
+} = require("../utils/validation");
 
 /**
  * Creates a GET handler that returns all documents from a MongoDB collection.
@@ -73,8 +76,79 @@ const getEventById = async (req, res) => {
   }
 };
 
+/**
+ * Creates a new portfolio event (admin only).
+ */
+const createEvent = async (req, res) => {
+  try {
+    const { error, data } = parseEventPayload(req.body);
+    if (error) {
+      return res.status(400).send({
+        success: false,
+        message: error,
+      });
+    }
+
+    const newEvent = {
+      ...data,
+      createdBy: req.adminUser?.email || "admin",
+      createdAt: new Date(),
+    };
+
+    const result = await getCollection("events").insertOne(newEvent);
+
+    res.status(201).send({
+      success: true,
+      message: "Event created successfully.",
+      insertedId: result.insertedId,
+      event: {
+        _id: result.insertedId,
+        ...newEvent,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to create event:", error);
+    res.status(500).send({
+      success: false,
+      message: "Failed to create event",
+    });
+  }
+};
+
+/**
+ * Deletes a portfolio event by ObjectId or eventId (admin only).
+ */
+const deleteEvent = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await getCollection("events").deleteOne(
+      buildIdOrCustomFilter(id, "eventId"),
+    );
+
+    if (result.deletedCount === 0) {
+      return res.status(404).send({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    res.status(200).send({
+      success: true,
+      message: "Event deleted successfully",
+    });
+  } catch (error) {
+    console.error("Failed to delete event:", error);
+    res.status(500).send({
+      success: false,
+      message: "Failed to delete event",
+    });
+  }
+};
+
 module.exports = {
   listCollection,
   getServiceById,
   getEventById,
+  createEvent,
+  deleteEvent,
 };

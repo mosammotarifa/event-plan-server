@@ -1,6 +1,7 @@
 const { ObjectId } = require("mongodb");
 const { getCollection } = require("../config/db");
 const {
+  REVIEW_STATUSES,
   isValidObjectId,
   parseEventRequestPayload,
 } = require("../utils/validation");
@@ -139,9 +140,65 @@ const deleteEventRequest = async (req, res) => {
   }
 };
 
+/**
+ * Allows an admin to update an event request status (pending/accepted/rejected).
+ */
+const updateEventRequestStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, adminNote } = req.body || {};
+
+    if (!isValidObjectId(id)) {
+      return res.status(400).send({
+        success: false,
+        message: "Invalid request ID",
+      });
+    }
+
+    const normalizedStatus = String(status || "").toLowerCase();
+    if (!REVIEW_STATUSES.includes(normalizedStatus)) {
+      return res.status(400).send({
+        success: false,
+        message: "Status must be pending, accepted, or rejected.",
+      });
+    }
+
+    const result = await getCollection(COLLECTION_NAME).updateOne(
+      { _id: new ObjectId(id) },
+      {
+        $set: {
+          status: normalizedStatus,
+          adminNote: typeof adminNote === "string" ? adminNote.trim() : "",
+          reviewedAt: new Date(),
+          updatedAt: new Date(),
+        },
+      },
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({
+        success: false,
+        message: "Event request not found",
+      });
+    }
+
+    res.send({
+      success: true,
+      message: `Event request ${normalizedStatus}.`,
+    });
+  } catch (error) {
+    console.error("Failed to update event request status:", error);
+    res.status(500).send({
+      success: false,
+      message: "Failed to update event request status",
+    });
+  }
+};
+
 module.exports = {
   getEventRequests,
   createEventRequest,
   updateEventRequest,
+  updateEventRequestStatus,
   deleteEventRequest,
 };

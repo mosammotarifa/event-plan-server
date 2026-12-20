@@ -3,7 +3,10 @@ const {
   listCollection,
   getServiceById,
   getEventById,
+  createEvent,
+  deleteEvent,
 } = require("../controllers/content.controller");
+const { requireAdmin } = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
@@ -21,6 +24,8 @@ STATIC_COLLECTION_ROUTES.forEach(({ path, collection, label }) => {
 });
 
 router.get("/events/:id", getEventById);
+router.post("/events", requireAdmin, createEvent);
+router.delete("/events/:id", requireAdmin, deleteEvent);
 router.get("/services/:serviceId", getServiceById);
 
 module.exports = router;

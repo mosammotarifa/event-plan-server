@@ -117,6 +117,9 @@ All data is stored in the `event-plan` MongoDB database across the following col
 - **`GET /events`** — Returns all documents from the `events` collection.
 - **`GET /events/:id`** — Returns a single event by MongoDB `ObjectId` or `eventId`.
   - `404` if no matching event is found
+- **`POST /events`** — *(Admin only)* Creates a new event in the `events` collection (requires admin Better Auth session token or `x-admin-secret`).
+  - `401` if unauthenticated, `403` if caller is a `customer`
+- **`DELETE /events/:id`** — *(Admin only)* Deletes an event by `ObjectId` or `eventId`.
 - **`GET /services`** — Returns all documents from the `services` collection.
 - **`GET /services/:serviceId`** — Returns a single service by MongoDB `ObjectId` or `serviceId`.
   - `404` if no matching service is found
@@ -194,20 +197,22 @@ All data is stored in the `event-plan` MongoDB database across the following col
 
 ### Consultation Meetings
 
-- **`GET /meetings`** — Returns all consultation bookings sorted by `createdAt` descending (newest first).
-- **`POST /meetings`** — Books a consultation meeting.
-  - **Request Body:** Any JSON booking fields (spread into the document along with `status: "pending"` and `createdAt: new Date()`).
-  - **Response (`201`):**
-    ```json
-    {
-      "success": true,
-      "message": "Consultation booked successfully",
-      "insertedId": "<objectId>"
-    }
-    ```
+- **`GET /meetings`** — Returns consultation bookings sorted by `createdAt` descending (supports optional `email`, `status`, and `consultationTeam` query parameters).
+- **`GET /meetings/booked-slots?date=YYYY-MM-DD&consultationTeam=...`** — Returns active (`pending` / `accepted`) booked time slots for that date and consultation team.
+- **`POST /meetings`** — Books a consultation appointment (no payment required; starts with `status: "pending"`).
+  - **Required fields:** `fullName`, `email`, `phone`, `consultationTeam` (`"Team Wedding Plan"`, `"Team Corporate Plan"`, or `"Team Special Plan"`), `date`, `time`
+  - **Slot exclusivity:** Only one active (`pending` or `accepted`) appointment is allowed per `consultationTeam` + `date` + `time`. Duplicate slot requests return `409 Conflict` (`SLOT_UNAVAILABLE`).
+- **`PATCH /meetings/:id/status`** — Admin review endpoint accepting `{ "status": "accepted" | "rejected" | "pending", "adminNote": "..." }`.
 - **`DELETE /meetings/:id`** — Deletes a consultation booking by `ObjectId`.
   - `400` on invalid `id`
   - `404` if consultation booking is not found
+
+---
+
+### Admin
+
+- **`GET /admin/customers`** — Aggregates registered Better Auth users (`user` collection) with `meetings` and `eventRequests`, returning `summary`, `bookedCustomers`, and `registeredOnlyUsers` (signed-up users with zero bookings).
+- **`PATCH /event-requests/:id/status`** — Updates an event request status (`pending`, `accepted`, or `rejected`).
 
 ---
 
@@ -218,5 +223,8 @@ All data is stored in the `event-plan` MongoDB database across the following col
 | `200` | Request succeeded |
 | `201` | Resource created successfully |
 | `400` | Validation error or invalid MongoDB `ObjectId` |
+| `404` | Requested resource not found |
+| `409` | Time slot conflict (already booked for that team, date, and time) |
+| `500` | Server or database error |
 | `404` | Requested resource not found |
 | `500` | Server or database error |
